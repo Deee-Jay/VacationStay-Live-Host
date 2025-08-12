@@ -1,3 +1,6 @@
+
+console.log('APP.JS FILE IS EXECUTING!');
+
 // 🔽 ADD THIS LINE AT THE VERY TOP FOR LOCAL TESTING , not needed in case of deployment
 require('dotenv').config();
 
