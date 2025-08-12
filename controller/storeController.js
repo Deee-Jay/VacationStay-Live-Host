@@ -3,11 +3,12 @@ const Home = require("../model/home");
 const User = require("../model/user");
 
 exports.getIndex = (req, res, next) => {
+  console.log("VERCEL Broo you alive");
   Home.find().then((homes) => {
     //.then for after recieving the promise (we get our homes array)
     res.render("store/index", {
       registeredHomes: homes,
-      pageTitle: "idx",
+      pageTitle: "VacationStay",
       currentPage: "index",
       isLoggedIn: req.isLoggedIn,
       user: req.session.user,
@@ -19,7 +20,7 @@ exports.getHome = (req, res, next) => {
   Home.find().then((homes) => {
     res.render("store/homeList", {
       registeredHomes: homes,
-      pageTitle: "airbnb Home",
+      pageTitle: "VacationStay Home",
       currentPage: "Home",
       isLoggedIn: req.isLoggedIn,
       user: req.session.user,
@@ -27,17 +28,7 @@ exports.getHome = (req, res, next) => {
   });
 };
 
-exports.getBookings = (req, res, next) => {
-  Home.find().then((homes) => {
-    res.render("store/bookings", {
-      registeredHomes: homes,
-      pageTitle: "Booking page",
-      currentPage: "Bookings",
-      isLoggedIn: req.isLoggedIn,
-      user: req.session.user,
-    });
-  });
-};
+
 
 exports.getDetails = (req, res, next) => {
   const homeKaId = req.params.homeIDY;
@@ -53,7 +44,7 @@ exports.getDetails = (req, res, next) => {
         res.redirect("/homes");
       } else {
         res.render("store/home-details", {
-          pageTitle: "details of home",
+          pageTitle: "Details of Home",
           currentPage: "Home",
           HomeFound: HomeFound,
           isLoggedIn: req.isLoggedIn,
@@ -90,7 +81,6 @@ exports.postAddToFavourite = async (req, res, next) => {
     //to ensure no two duplicate homes are there
     ourUser.favourites.push(homeId);
     await ourUser.save();
-    console.log(ourUser);
   }
   res.redirect("/favourites");
 };
@@ -102,4 +92,42 @@ exports.postDeleteFavourite = async (req, res, next) => {
   ourUser.favourites = ourUser.favourites.filter((fav) => fav != homeID);
   await ourUser.save();
   res.redirect("/favourites");
+};
+
+exports.getBookings = async (req, res, next) => {
+  try {
+    const userID = req.session.user._id;
+    // Find the user and populate the bookings array with full home details
+    const ourUser = await User.findById(userID).populate('bookings');
+
+    res.render('store/bookings', { // We will create this new view next
+      bookedHomes: ourUser.bookings,
+      pageTitle: 'My Bookings',
+      currentPage: 'bookings', // For highlighting the nav link
+      isLoggedIn: req.isLoggedIn,
+      user: req.session.user,
+    });
+  } catch (err) {
+    console.log(err);
+    // Handle error appropriately
+  }
+};
+
+exports.postAddBookings = async (req, res, next) => {
+  const homeId = req.body.id;
+  const userID = req.session.user._id;
+
+  try {
+    const ourUser = await User.findById(userID);
+
+    // Check if the home is already in bookings to avoid duplicates
+    if (!ourUser.bookings.includes(homeId)) {
+      ourUser.bookings.push(homeId);
+      await ourUser.save();
+    }
+    res.redirect('/bookings'); // Redirect to the bookings page
+  } catch (err) {
+    console.log(err);
+    // Handle error appropriately
+  }
 };

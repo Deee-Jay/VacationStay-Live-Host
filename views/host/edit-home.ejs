@@ -3,7 +3,7 @@
   <body>
     <%- include('../partials/nav') %>
     <main class="container mx-auto mt-8 p-8 bg-white rounded-lg shadow-md">
-      <h1 class="text-3xl font-bold mb-6 text-center text-gray-800"><%= toEdit ? "Edit Your Home on AirBnB" : "Register Your Home on AirBnB" %></h1>
+      <h1 class="text-3xl font-bold mb-6 text-center text-gray-800"><%= toEdit ? "Edit Your Home on VacationStay" : "Register Your Home on VacationStay" %></h1>
       <form action="/host/<%= toEdit ? 'edit-home' : 'add-home' %>" enctype="multipart/form-data" method="POST" class="max-w-md mx-auto">
         <input type="hidden" name="id" value="<%= toEdit ? home._id : '' %>">
         <input
@@ -41,7 +41,7 @@
   value="<%= toEdit ? home.housePhotos : '' %>"
   />
     <input type="submit" value="<%= toEdit ? 'Update' : 'Submit' %>"
-        class="w-full bg-red-500 text-white py-2 rounded-md hover:bg-red-600 transition duration-300" />
+        class="w-full bg-sky-400 text-white py-2 rounded-md hover:bg-red-600 transition duration-300" />
       
       </form>
     </main>

@@ -28,8 +28,8 @@ exports.getSignup = (req, res, next) => {
 exports.postSignup = [
   check("firstName")
   .trim()
-  .isLength({min: 2})
-  .withMessage("First Name should be atleast 2 characters long")
+  .isLength({min: 1})
+  .withMessage("First Name should be atleast 1 characters long")
   .matches(/^[A-Za-z\s]+$/)
   .withMessage("First Name should contain only alphabets"),
 
@@ -43,16 +43,8 @@ exports.postSignup = [
   .normalizeEmail(),
 
   check("password")
-  .isLength({min: 8})
-  .withMessage("Password should be atleast 8 characters long")
-  .matches(/[A-Z]/)
-  .withMessage("Password should contain atleast one uppercase letter")
-  .matches(/[a-z]/)
-  .withMessage("Password should contain atleast one lowercase letter")
-  .matches(/[0-9]/)
-  .withMessage("Password should contain atleast one number")
-  .matches(/[!@&]/)
-  .withMessage("Password should contain atleast one special character")
+  .isLength({min: 4})
+  .withMessage("Password should be atleast 4 characters long")
   .trim(),
 
   check("confirmPassword")
@@ -123,9 +115,7 @@ exports.postLogin = async (req, res, next) => {
   //check if email exist in DB  
   // console.log(email,password);
   const user = await User.findOne({email});    //await -> if used we will wait until we finish the findOne function, ie we will not move forward
-  console.log(user);
   if (!user) {
-    console.log('no email');
     return res.status(422).render("auth/login", {
       pageTitle: "Login",
       currentPage: "login",
@@ -151,7 +141,6 @@ exports.postLogin = async (req, res, next) => {
 
   req.session.isLoggedIn = true;
   req.session.user = user;
-  console.log(req.session.user);
   await req.session.save();
 
   res.redirect("/");

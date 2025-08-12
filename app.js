@@ -1,115 +1,116 @@
-//core module
+// 🔽 ADD THIS LINE AT THE VERY TOP FOR LOCAL TESTING , not needed in case of deployment
+require('dotenv').config();
+
+// core module
 const path = require("path");
 
-//external module
+// external module
 const express = require("express");
 const session = require('express-session');
-const MongoDBStore = require('connect-mongodb-session')(session);  //both adding module and creating a class called MOngoDBstore
-const DB_PATH = "mongodb+srv://sana:sana@deecluster.rps2fdq.mongodb.net/?retryWrites=true&w=majority&appName=DeeCluster";
+const MongoDBStore = require('connect-mongodb-session')(session);
+const mongoose = require('mongoose');
 const multer = require('multer');
-const { default: mongoose } = require('mongoose');
+
+// ✅ STEP 1: Cloudinary configuration
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
 //local module
 const hostRouter = require("./routes/hostRouter");
 const userRouter = require("./routes/userRouter");
 const authRouter = require("./routes/authRouter");
-const rootDir = require("./utils/pathUtil");
 const homeController = require("./controller/error");
 
 
 const app = express();
 
-app.set("view engine", "ejs"); 
-app.set("views", "views"); 
-
-const store = new MongoDBStore({
-  uri: DB_PATH,
-  collection: 'sessions'
+// ✅ STEP 2: Configure Cloudinary using environment variables
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
-// make a collection called session in our MongoDB
 
-const randomString = (length) => {
-  const characters = 'abcdefghijklmnopqrstuvwxyz';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-}
-
-const storage = multer.diskStorage({     //gives the destination for where the file is stored as well as give the filename
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
+// ✅ STEP 3: Replace local storage with Cloudinary storage for Multer
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'house-uploads', // You can name this folder whatever you want in Cloudinary
+    allowed_formats: ['jpeg', 'png', 'jpg'],
   },
-  filename: (req, file, cb) => {
-    cb(null, randomString(10) + '-' + file.originalname);
-  }
 });
 
-const fileFilter = (req, file, cb) => {     //returns false if the file send is not image like jpg 
+const fileFilter = (req, file, cb) => {
   if (file.mimetype === 'image/png' || file.mimetype === 'image/jpg' || file.mimetype === 'image/jpeg') {
     cb(null, true);
   } else {
     cb(null, false);
   }
-}
-//why add this again if we have already checked this in our html, accept="image/jpg, image/jpeg, image/png" in our html form -> file type
-// so that even if the check/filter is bypassed by the client in the frontend , it ensures that backend has to again check to filter out.
+};
 
+// ✅ STEP 4: Use the new Cloudinary storage in multer options
 const multerOptions = {
-  storage, fileFilter
+  storage: storage, // Use the Cloudinary storage engine
+  fileFilter: fileFilter
 };
 
 
-app.use(express.urlencoded());  //use for handling url encoded or text da lkpa
-app.use(multer(multerOptions).single('housePhotos'));   //for handling mulipart 
-app.use(express.static(path.join(rootDir, "public")));
-app.use("/uploads", express.static(path.join(rootDir, 'uploads')))
-app.use("/host/uploads", express.static(path.join(rootDir, 'uploads')))
-app.use("/home/uploads", express.static(path.join(rootDir, 'uploads')))
+// ✅ STEP 5: Use environment variable for the database path
+const DB_PATH = process.env.MONGODB_URI;
 
+const store = new MongoDBStore({
+  uri: DB_PATH,
+  collection: 'sessions'
+});
+
+// ✅ STEP 6: Set view engine and use absolute path for views
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views")); // Safer for Vercel
+
+
+// Middleware setup
+app.use(express.urlencoded({ extended: false })); // Use { extended: false } for standard urlencoded
+app.use(multer(multerOptions).single('housePhotos'));
+app.use(express.static(path.join(__dirname, "public")));
+
+// ✅ STEP 7: REMOVED the app.use("/uploads", ...) lines. They are no longer needed.
 
 app.use(session({
-  secret: "dsadsadsadg", 
+  // ✅ STEP 8: Use environment variable for session secret
+  secret: process.env.SESSION_SECRET,
   resave: false,
-  saveUninitialized: true,
+  saveUninitialized: false, // Changed to false for better practice
   store: store,
 }));
 
-app.use((req,res,next) => {
-  // req.isLoggedIn = req.get('Cookie')?.split('=')[1] || false;
-  // console.log(req.isLoggedIn);
-  // next();
-  
+// Your existing middleware and routers (these are fine)
+app.use((req, res, next) => {
   req.isLoggedIn = req.session.isLoggedIn;
   next();
-
 });
 
 app.use(userRouter);
-app.use("/host", (req, res , next) => {
-  if(req.isLoggedIn) {
+app.use("/host", (req, res, next) => {
+  if (req.isLoggedIn) {
     next();
-  }
-  else {
+  } else {
     res.redirect('/');
   }
-})
+});
 app.use("/host", hostRouter);
 app.use(authRouter);
 
-
-
-
 app.use(homeController.error);
 
-const PORT = 3009;
 
-mongoose.connect(DB_PATH).then(() => {
-  console.log('Connected to Mongo');
-  app.listen(PORT, () => {
-    console.log(`Server running on address http://localhost:${PORT}`);
+// ✅ STEP 9: Connect to mongoose and then EXPORT the app for Vercel
+mongoose.connect(DB_PATH)
+  .then(() => {
+    console.log('Successfully connected to MongoDB Atlas!');
+  })
+  .catch(err => {
+    console.error('Error while connecting to MongoDB:', err);
   });
-}).catch(err => {
-  console.log('Error while connecting to Mongo: ', err);
-});
+
+// This is the final and most important change for Vercel deployment
+module.exports = app;

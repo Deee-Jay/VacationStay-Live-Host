@@ -5,7 +5,7 @@ exports.getHome = (req, res, next) => {
   Home.find().then((homes) => {
     res.render("store/homeList", {
       registeredHomes: homes,
-      pageTitle: "airbnb Home",
+      pageTitle: "VacationStay Home",
       currentPage: "Home",
       user: req.session.user,
     });
@@ -15,7 +15,7 @@ exports.getHome = (req, res, next) => {
 //normal Add home
 exports.getAddHome = (req, res, next) => {
   res.render("host/edit-home", {
-    pageTitle: "Add home to airBNB",
+    pageTitle: "Add home to VacationStay",
     currentPage: "addHome",
     toEdit: false,
     isLoggedIn: req.isLoggedIn,
@@ -61,8 +61,7 @@ exports.getHostHomes = (req, res, next) => {
 exports.postAddHome = (req, res, next) => {
   const { houseName, houseLocation, housePrice, houseRating } =
     req.body;
-
-    console.log(req.file);                     //check if file/images is succesfully send with details
+    
     if (!req.file) {
       return res.status(422).send("No image provided");
     }
@@ -121,7 +120,7 @@ exports.postDeleteHome = (req, res, next) => {
   //   res.redirect("/host/host-homes");
   // });
   const deleteID = req.params.homeID;
-  console.log("Came to delete ", deleteID);
+  //console.log("Came to delete ", deleteID);
   Home.findByIdAndDelete(deleteID)
     .then(() => {
       res.redirect("/host/host-homes");

@@ -1,0 +1,8 @@
+# Dependencies
+node_modules
+
+# Environment variables (for local testing)
+.env
+
+# Vercel deployment output
+.vercel

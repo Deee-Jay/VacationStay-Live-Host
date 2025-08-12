@@ -24,7 +24,14 @@ const userSchema = mongoose.Schema({
   favourites: [{
     type: mongoose.Schema.Types.ObjectId,
     ref : 'Home'
-  }]
+  }],
+
+  bookings: [ // <-- ADD THIS SECTION
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Home' // Make sure 'Home' matches your Home model name
+    }
+  ]
 });
 
 
